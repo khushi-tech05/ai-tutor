@@ -1,0 +1,237 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>AI Tutor</title>
+  <link rel="stylesheet" href="css/style.css">
+  <script>try { var t = localStorage.getItem("aiTutorTheme"); if (t) document.documentElement.setAttribute("data-theme", t); } catch (e) {}</script>
+</head>
+<body>
+
+  <!-- Main screen -->
+  <div id="home">
+    <h1>AI Tutor</h1>
+    <p class="tagline">A calm place to learn, practise and grow - one focused step at a time.</p>
+    <p class="demo-note hidden" id="demoNote">Demo mode: accounts and data are saved only in this browser.</p>
+    <div class="choices">
+      <button id="parentBtn">Parent</button>
+      <button id="studentBtn">Student</button>
+    </div>
+  </div>
+
+
+
+  <!-- Login / sign up (used by both Parent and Student) -->
+  <div id="authScreen" class="hidden">
+    <div class="login-card">
+      <h2 id="authTitle"></h2>
+      <div class="quiz-tabs">
+        <button class="quiz-tab" id="tabLogin">Log in</button>
+        <button class="quiz-tab" id="tabSignup">Sign up</button>
+      </div>
+      <label id="nameRow">Full name<input type="text" id="aName" autocomplete="name"></label>
+      <label>Email<input type="email" id="aEmail" autocomplete="username"></label>
+      <label>Password<input type="password" id="aPass" autocomplete="current-password"></label>
+      <div class="quiz-message" id="authMsg"></div>
+      <button class="quiz-btn" id="authSubmit">Log in</button>
+      <button class="quiz-btn secondary" id="authBack">Back</button>
+      <p class="login-hint" id="authHint"></p>
+    </div>
+  </div>
+
+  <!-- Student: first-time profile (board and class) -->
+  <div id="profileScreen" class="hidden">
+    <div class="login-card">
+      <h2 id="pTitle">Set up your profile</h2>
+      <p class="login-sub" id="pSub">Tell us your board and class. We will find your syllabus and set up the app for you.</p>
+      <label>Board<input type="text" id="pBoard" list="boardList" maxlength="40" autocomplete="off" placeholder="e.g. CBSE, ICSE, Maharashtra State Board"></label>
+      <datalist id="boardList"><option value="CBSE"><option value="ICSE"><option value="ISC"><option value="IGCSE"><option value="IB"></datalist>
+      <label>Class<select id="pGrade"><option value="">Choose your class</option><option value="1">Class 1</option><option value="2">Class 2</option><option value="3">Class 3</option><option value="4">Class 4</option><option value="5">Class 5</option><option value="6">Class 6</option><option value="7">Class 7</option><option value="8">Class 8</option><option value="9">Class 9</option><option value="10">Class 10</option><option value="11">Class 11</option><option value="12">Class 12</option></select></label>
+      <div class="quiz-message" id="pMsg"></div>
+      <button class="quiz-btn" id="pSubmit">Continue</button>
+      <button class="quiz-btn secondary hidden" id="pCancel">Cancel</button>
+      <button class="quiz-btn secondary" id="pLogout">Log out</button>
+    </div>
+  </div>
+
+  <!-- Parent: link a child -->
+  <div id="linkScreen" class="hidden">
+    <div class="login-card">
+      <h2>Link your child</h2>
+      <p class="login-sub">Ask your child to open <b>Profile</b> in their student area and read out their <b>Student ID</b>. Type it here once to connect the accounts.</p>
+      <label>Student ID<input type="text" id="linkCode" autocomplete="off" placeholder="e.g. A1B2C3D4"></label>
+      <div class="quiz-message" id="linkMsg"></div>
+      <button class="quiz-btn" id="linkBtn">Link child</button>
+      <button class="quiz-btn secondary" id="linkLogout">Log out</button>
+    </div>
+  </div>
+
+  <!-- Parent portal -->
+  <div id="parentApp" class="hidden">
+    <div class="sidebar">
+      <div class="brand">AI <span>Tutor</span></div>
+      <div class="menu" id="parentMenu">
+        <div data-ptab="overview" class="active">Overview</div>
+        <div data-ptab="student">Student</div>
+        <div data-ptab="progress">Progress</div>
+        <div data-ptab="activity">Activity</div>
+        <div data-ptab="account">Account</div>
+      </div>
+      <div class="sidebar-bottom">
+        <div class="comfort">
+          <p class="comfort-label">Theme</p>
+          <div class="theme-row">
+            <button class="theme-btn" data-theme-choice="calm">Calm</button>
+            <button class="theme-btn" data-theme-choice="paper">Paper</button>
+            <button class="theme-btn" data-theme-choice="night">Night</button>
+          </div>
+        </div>
+        <select id="childSelect" class="child-select hidden" aria-label="Choose child"></select>
+        <div class="user-box" id="parentUserBox">Parent</div>
+        <button class="logout" id="parentLogout">Log out</button>
+      </div>
+    </div>
+    <div id="parentMain"></div>
+  </div>
+
+  <!-- Student dashboard -->
+  <div id="dashboard" class="hidden">
+    <button class="focus-exit" id="focusExit">Exit focus mode</button>
+
+    <div class="sidebar">
+      <div class="brand">AI <span>Tutor</span></div>
+      <div class="menu">
+        <div data-view="dashboard" class="active">Dashboard</div>
+        <div data-view="profile">Profile</div>
+        <div data-view="syllabus">Syllabus</div>
+        <div>Assignments</div>
+        <div data-view="quizzes">Quizzes</div>
+        <div data-view="materials">Materials</div>
+        <div data-view="attendance">Attendance</div>
+        <div data-view="chatbot">Chatbot</div>
+        <div data-view="games">Games</div>
+      </div>
+
+      <div class="sidebar-bottom">
+        <div class="comfort">
+          <p class="comfort-label">Comfort</p>
+          <div class="theme-row">
+            <button class="theme-btn" data-theme-choice="calm">Calm</button>
+            <button class="theme-btn" data-theme-choice="paper">Paper</button>
+            <button class="theme-btn" data-theme-choice="night">Night</button>
+          </div>
+          <button class="focus-btn" id="focusBtn">Focus mode</button>
+        </div>
+        <div class="user-box">Student</div>
+        <button class="logout" id="logoutBtn">Log out</button>
+      </div>
+    </div>
+
+    <div class="main view" id="dashboardView">
+
+      <div class="top">
+        <div class="quote">
+          "The secret of getting ahead is getting started."
+        </div>
+
+        <div class="top-right">
+          <div class="date-box">
+            <div class="month" id="monthText"></div>
+            <div class="body-part">
+              <div class="day" id="dayText"></div>
+              <div class="weekday" id="weekdayText"></div>
+              <div class="time" id="timeText"></div>
+            </div>
+          </div>
+          <div class="streak-box">
+            Streak
+            <div class="count" id="streakCount">80</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="body">
+        <div class="whiteboard">
+          <h3>Whiteboard</h3>
+          <button id="newNote">New</button>
+        </div>
+
+        <div class="schedule">
+          <h3>Schedule</h3>
+        </div>
+      </div>
+
+    </div>
+
+    <!-- Profile page -->
+    <div class="main view hidden" id="profileView">
+      <h2>Profile</h2>
+      <div id="profileContent"></div>
+    </div>
+
+    <!-- Syllabus page -->
+    <div class="main view hidden" id="syllabusView">
+      <h2>Syllabus</h2>
+      <div id="syllabusContent"></div>
+    </div>
+
+    <!-- Quizzes page -->
+    <div class="main view hidden" id="quizzesView">
+      <h2>Quizzes</h2>
+      <div id="quizzesContent"></div>
+    </div>
+
+    <!-- Chatbot page -->
+    <div class="main view hidden" id="materialsView">
+      <h2>Study Materials</h2>
+      <div id="materialsContent"></div>
+    </div>
+
+    <div class="main view hidden" id="chatbotView">
+      <h2>Chatbot</h2>
+      <div id="chatbotContent"></div>
+    </div>
+
+    <!-- Games page -->
+    <div class="main view hidden" id="gamesView">
+      <h2>Games</h2>
+      <div id="gamesContent"></div>
+    </div>
+
+    <!-- Attendance page -->
+    <div class="main view hidden" id="attendanceView">
+      <h2>Attendance</h2>
+      <div id="attendanceContent"></div>
+    </div>
+
+  </div>
+
+  <script src="js/config.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="js/data.js"></script>
+  <script src="js/syllabus-data.js"></script>
+  <script src="js/quiz-data.js"></script>
+  <script src="js/quiz-data-maths.js"></script>
+  <script src="js/quiz-data-science.js"></script>
+  <script src="js/quiz-data-english.js"></script>
+  <script src="js/quiz-data-social.js"></script>
+  <script src="js/api.js"></script>
+  <script src="js/views.js"></script>
+  <script src="js/navigation.js"></script>
+  <script src="js/clock.js"></script>
+  <script src="js/whiteboard.js"></script>
+  <script src="js/profile.js"></script>
+  <script src="js/syllabus.js"></script>
+  <script src="js/quizzes.js"></script>
+  <script src="js/chatbot.js"></script>
+  <script src="js/games.js"></script>
+  <script src="js/attendance.js"></script>
+  <script src="js/parent.js"></script>
+  <script src="js/texttools.js"></script>
+  <script src="js/materials.js"></script>
+  <script src="js/theme.js"></script>
+  <script src="js/profile-setup.js"></script>
+  <script src="js/auth.js"></script>
+</body>
+</html>
