@@ -12,18 +12,73 @@ function renderSyllabus() {
   var syllabus = getSyllabus(student.board, student.grade);
 
   if (!syllabus) {
-    var missing = document.createElement("p");
-    missing.textContent = "The syllabus for " + student.board + " Class " + student.grade + " has not been added yet.";
-    box.appendChild(missing);
+    showMissingSyllabus(box);
     return;
   }
 
+  box.appendChild(syllabusNote(syllabus));
+  showSubjectChoice(box, syllabus);
+}
+
+// The note under the heading. A syllabus that the AI found also gets a warning and its web sources.
+function syllabusNote(syllabus) {
   var note = document.createElement("p");
   note.className = "syllabus-note";
-  note.textContent = syllabus.note;
-  box.appendChild(note);
+  note.appendChild(document.createTextNode(syllabus.note));
+  if (!syllabus.kind) return note;      // built-in syllabus: no warning needed
 
-  showSubjectChoice(box, syllabus);
+  note.appendChild(document.createElement("br"));
+  note.appendChild(document.createTextNode(
+    (syllabus.kind === "web" ? "Found online with a web search and organised by AI. " : "Written by AI from its own knowledge (no official page was found). ") +
+    "AI can make mistakes, so please check it against your school's official syllabus."));
+
+  var links = (syllabus.sources || []).filter(function (s) { return /^https:\/\//.test(s.url); });
+  if (links.length) {
+    note.appendChild(document.createElement("br"));
+    note.appendChild(document.createTextNode("Sources: "));
+    links.forEach(function (s, i) {
+      if (i > 0) note.appendChild(document.createTextNode(", "));
+      var a = document.createElement("a");
+      a.href = s.url;
+      a.target = "_blank";
+      a.rel = "noopener noreferrer";
+      a.textContent = s.title || s.url;
+      note.appendChild(a);
+    });
+  }
+  return note;
+}
+
+// No syllabus yet for this board and class: let the student search for it, or fix a mistyped board
+function showMissingSyllabus(box) {
+  box.appendChild(el("p", null, "We have not found the syllabus for " + student.board + " Class " + student.grade + " yet."));
+  var status = el("p", "quiz-message", syllabusError);
+  box.appendChild(status);
+
+  var find = el("button", "quiz-btn", "Find my syllabus");
+  find.onclick = async function () {
+    find.disabled = true;
+    status.classList.add("ok");
+    status.textContent = "Searching for your syllabus. This can take up to a minute...";
+    try {
+      var found = await ensureSyllabus(student.board, student.grade, true);
+      if (found) {
+        syllabusError = "";
+        await syncSubjects(found);
+        renderProfile(); renderMaterials(); buildChatbot();
+      } else {
+        syllabusError = "No syllabus was found for that board and class.";
+      }
+    } catch (e) {
+      syllabusError = e.message;
+    }
+    renderSyllabus();
+  };
+  box.appendChild(find);
+
+  var change = el("button", "quiz-btn secondary", "Change board or class");
+  change.onclick = function () { showProfileSetup(true); };
+  box.appendChild(change);
 }
 
 // Step 1: the student picks a subject

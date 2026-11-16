@@ -10,6 +10,7 @@ Plain HTML / CSS / JavaScript. Open `index.html` to run it (or serve the folder 
 ## Setting up Supabase (run in this order, each ONCE, in SQL Editor)
 1. `supabase/schema.sql` - accounts, children, study time, quiz results
 2. `supabase/002_materials.sql` - Study Materials (table, file storage, security)
+3. `supabase/003_profile_syllabus.sql` - first-time profile (board + class) and saved syllabi
 
 ## Settings
 Everything you may want to change (upload size, limits, summary lengths, compression levels, AI on/off)
@@ -29,6 +30,15 @@ Function: `supabase/functions/ai-chat/index.ts` (uses Google Gemini's free plan)
 3. Edge Functions -> Secrets: add `GEMINI_API_KEY` (your key) and `GEMINI_MODEL` (a Flash model on Google's free plan, see ai.google.dev/pricing). Optional: `AI_DAILY_LIMIT` (default 30).
 4. In `js/config.js` set `aiChatEnabled: true`.
 If the AI fails or the daily limit is reached, the chat falls back to searching the question bank.
+
+## First-time profile and syllabus (board + class 1 to 12)
+A new student is asked for their **board** (typed freely) and **class** (1 to 12) the first time they log in.
+The app then finds the syllabus: built-in data -> a copy saved by an earlier student -> found online by the `ai-syllabus` function
+(Gemini with Google Search). Each board + class is searched only once and saved in the `syllabi` table.
+Setup: run `supabase/003_profile_syllabus.sql`, deploy `supabase/functions/ai-syllabus/index.ts` as a function named exactly `ai-syllabus`
+(it uses the same secrets as `ai-chat`; optional secret `AI_SYLLABUS_DAILY_CAP`, default 40 new syllabi per day for everyone).
+Syllabi found by AI are labelled as such and should be checked against the board's official website.
+Ready-made quizzes only exist for CBSE Class 10 (`js/quiz-data*.js`); other classes get the Syllabus page, Study Buddy chat and Materials.
 
 ## Where things are
 - `js/api.js` - the only file that talks to a database or storage (Supabase or demo)

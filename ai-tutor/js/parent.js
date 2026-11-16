@@ -333,6 +333,10 @@ document.querySelectorAll("#parentMenu [data-ptab]").forEach(function (m) {
 
 // Called after login (and when the parent switches child)
 async function enterParent(children, selectedId) {
+  // each child may have a different board and class, so load their saved syllabi first
+  await Promise.all(children.map(function (c) {
+    return ensureSyllabus(c.board, c.grade, false).catch(function (e) { console.warn(e.message); });
+  }));
   parentChildren = children;
   var child = children.filter(function (c) { return c.id === selectedId; })[0] || children[0];
   student = child;

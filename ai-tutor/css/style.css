@@ -739,7 +739,7 @@ input[type="checkbox"] { accent-color: var(--primary); width: 16px; height: 16px
 .login-card .quiz-tab { flex: 1; }
 .login-sub { margin: 0 0 6px; color: var(--muted); font-size: 15px; }
 .login-card label { display: flex; flex-direction: column; gap: 4px; font-size: 14px; font-weight: 600; }
-.login-card input, .link-input { padding: 10px 12px; border: 1px solid var(--border); border-radius: 10px; background: var(--bg); font-size: 15px; }
+.login-card select, .login-card input, .link-input { padding: 10px 12px; border: 1px solid var(--border); border-radius: 10px; background: var(--bg); font-size: 15px; }
 .login-card .quiz-btn { padding: 11px 18px; }
 .login-hint { margin: 4px 0 0; font-size: 13px; color: var(--muted); text-align: center; }
 .quiz-message.ok { color: var(--good); }

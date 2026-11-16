@@ -103,8 +103,30 @@ function mainMenu(intro) {
   ]);
 }
 
+// Quizzes and revision cards come from the built-in question bank, which only exists for CBSE Class 10
+function noBank() {
+  bot("Ready-made quizzes and revision cards are only available for CBSE Class 10 for now." +
+    (chatAiOn() ? " But you can ask me any question about your " + student.board + " Class " + student.grade + " subjects, and I will explain it." : " You can still read your syllabus.") , [
+    { label: "Show syllabus", action: function () { pickSubject("syllabus"); } },
+    { label: "Main menu", say: false, action: function () { mainMenu(); } }
+  ]);
+}
+
+function syllabusSubjectNames() {
+  var data = getSyllabus(student.board, student.grade);
+  return data ? data.subjects.map(function (s) { return s.name; }) : [];
+}
+
 function pickSubject(purpose) {
-  var buttons = subjectNames().map(function (s) {
+  if (purpose !== "syllabus" && !bankAvailable()) return noBank();
+  var names = purpose === "syllabus" ? syllabusSubjectNames() : subjectNames();
+  if (names.length === 0) {
+    bot("I do not have your syllabus yet. Open the Syllabus page and press \"Find my syllabus\".", [
+      { label: "Main menu", say: false, action: function () { mainMenu(); } }
+    ]);
+    return;
+  }
+  var buttons = names.map(function (s) {
     return { label: s, action: function () { afterSubject(purpose, s); } };
   });
   bot("Which subject?", buttons);
@@ -112,6 +134,7 @@ function pickSubject(purpose) {
 
 function afterSubject(purpose, subject) {
   if (purpose === "syllabus") return showSyllabus(subject);
+  if (!bankAvailable()) return noBank();
   var buttons = chaptersOf(subject).map(function (pick) {
     return { label: pick.chapter, action: function () { startPurpose(purpose, subject, [pick]); } };
   });
@@ -137,11 +160,13 @@ function showSyllabus(subject) {
     lines.push(u.name);
     u.chapters.forEach(function (c) { lines.push("  • " + c); });
   });
-  bot(lines.join("\n"), [
-    { label: "Quiz me on " + subject, say: false, action: function () { afterSubject("quiz", subject); } },
-    { label: "Revise " + subject, say: false, action: function () { afterSubject("revise", subject); } },
-    { label: "Main menu", say: false, action: function () { mainMenu(); } }
-  ]);
+  var next = [];
+  if (bankAvailable()) {
+    next.push({ label: "Quiz me on " + subject, say: false, action: function () { afterSubject("quiz", subject); } });
+    next.push({ label: "Revise " + subject, say: false, action: function () { afterSubject("revise", subject); } });
+  }
+  next.push({ label: "Main menu", say: false, action: function () { mainMenu(); } });
+  bot(lines.join("\n"), next);
 }
 
 // ---------- Quiz me ----------
@@ -359,7 +384,7 @@ var SUBJECT_ALIASES = { maths: "Mathematics", math: "Mathematics", mathematics: 
 function findSubject(lower) {
   var keys = Object.keys(SUBJECT_ALIASES).sort(function (a, b) { return b.length - a.length; });
   for (var i = 0; i < keys.length; i++) {
-    if (new RegExp("\\b" + keys[i] + "\\b").test(lower) && questionBank[SUBJECT_ALIASES[keys[i]]]) return SUBJECT_ALIASES[keys[i]];
+    if (new RegExp("\\b" + keys[i] + "\\b").test(lower) && subjectNames().indexOf(SUBJECT_ALIASES[keys[i]]) !== -1) return SUBJECT_ALIASES[keys[i]];
   }
   return null;
 }
@@ -465,5 +490,7 @@ function buildChatbot() {
 
 function welcome() {
   mainMenu("Hi " + student.name + "! I'm your study buddy for " + student.board + " Class " + student.grade +
-    ". I can quiz you, help you revise chapters, show your syllabus, or answer any doubt - just type it.");
+    (bankAvailable()
+      ? ". I can quiz you, help you revise chapters, show your syllabus, or answer any doubt - just type it."
+      : ". I can show your syllabus or answer any doubt - just type it."));
 }

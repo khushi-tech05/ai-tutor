@@ -31,11 +31,18 @@ function el(tag, className, text) {
   return e;
 }
 
+// The built-in question bank is for CBSE Class 10 only. Students of other boards and classes get no
+// ready-made quizzes (yet), instead of being shown the wrong questions.
+function bankAvailable() {
+  return !!student && boardKey(student.board) === "cbse" && Number(student.grade) === 10;
+}
+
 function subjectNames() {
-  return Object.keys(questionBank);
+  return bankAvailable() ? Object.keys(questionBank) : [];
 }
 
 function chaptersOf(subject) {
+  if (!bankAvailable() || !questionBank[subject]) return [];
   return Object.keys(questionBank[subject]).map(function (c) {
     return { subject: subject, chapter: c };
   });
@@ -130,6 +137,13 @@ function startQuiz(title, picks, config) {
 function showMenu() {
   quizState = null;
   quizBox.innerHTML = "";
+
+  if (!bankAvailable()) {
+    quizBox.appendChild(el("p", "syllabus-note",
+      "Ready-made quizzes are only available for CBSE Class 10 for now. Your app is set up for " + student.board + " Class " + student.grade +
+      ", so you can read your syllabus on the Syllabus page and ask the Chatbot to explain any chapter."));
+    return;
+  }
 
   var tabs = el("div", "quiz-tabs");
   [["subject", "By Subject"], ["full", "Full Course"], ["custom", "Choose Yourself"]].forEach(function (t) {

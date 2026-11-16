@@ -40,6 +40,21 @@
     </div>
   </div>
 
+  <!-- Student: first-time profile (board and class) -->
+  <div id="profileScreen" class="hidden">
+    <div class="login-card">
+      <h2 id="pTitle">Set up your profile</h2>
+      <p class="login-sub" id="pSub">Tell us your board and class. We will find your syllabus and set up the app for you.</p>
+      <label>Board<input type="text" id="pBoard" list="boardList" maxlength="40" autocomplete="off" placeholder="e.g. CBSE, ICSE, Maharashtra State Board"></label>
+      <datalist id="boardList"><option value="CBSE"><option value="ICSE"><option value="ISC"><option value="IGCSE"><option value="IB"></datalist>
+      <label>Class<select id="pGrade"><option value="">Choose your class</option><option value="1">Class 1</option><option value="2">Class 2</option><option value="3">Class 3</option><option value="4">Class 4</option><option value="5">Class 5</option><option value="6">Class 6</option><option value="7">Class 7</option><option value="8">Class 8</option><option value="9">Class 9</option><option value="10">Class 10</option><option value="11">Class 11</option><option value="12">Class 12</option></select></label>
+      <div class="quiz-message" id="pMsg"></div>
+      <button class="quiz-btn" id="pSubmit">Continue</button>
+      <button class="quiz-btn secondary hidden" id="pCancel">Cancel</button>
+      <button class="quiz-btn secondary" id="pLogout">Log out</button>
+    </div>
+  </div>
+
   <!-- Parent: link a child -->
   <div id="linkScreen" class="hidden">
     <div class="login-card">
@@ -216,6 +231,7 @@
   <script src="js/texttools.js"></script>
   <script src="js/materials.js"></script>
   <script src="js/theme.js"></script>
+  <script src="js/profile-setup.js"></script>
   <script src="js/auth.js"></script>
 </body>
 </html>

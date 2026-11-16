@@ -36,7 +36,8 @@ var api = (function () {
     return {
       id: r.id, name: r.name, studentId: r.code, email: r.email || "", board: r.board, grade: r.grade,
       className: "Class " + r.grade + (r.section ? " - Section " + r.section : ""),
-      joined: prettyDate(r.joined), subjects: r.subjects || [], about: r.about || "", loginHistory: days
+      joined: prettyDate(r.joined), subjects: r.subjects || [], about: r.about || "", loginHistory: days,
+      profileDone: r.profileDone !== false    // false = a new student who has not chosen board and class yet
     };
   }
   function dayKey(n) { var d = new Date(); d.setDate(d.getDate() - n); return dateKey(d); }
@@ -56,7 +57,8 @@ var api = (function () {
       res.data.forEach(function (d) { days[d.day] = d.minutes; });
       return makeStudent({
         id: row.id, name: row.full_name, code: row.student_code, email: row.email, board: row.board,
-        grade: row.grade, section: row.section, joined: row.joined, subjects: row.subjects, about: row.about
+        grade: row.grade, section: row.section, joined: row.joined, subjects: row.subjects, about: row.about,
+        profileDone: row.profile_done
       }, days);
     }
 
@@ -98,6 +100,36 @@ var api = (function () {
       linkChild: async function (code) {
         var r = await db.rpc("link_child", { code: code.trim() });
         fail(r.error);
+      },
+
+      // ----- First-time profile and syllabus -----
+      saveProfile: async function (board, grade) {
+        var r = await db.rpc("set_my_profile", { p_board: board, p_grade: grade });
+        fail(r.error);
+      },
+      saveSubjects: async function (subjects) {
+        var r = await db.rpc("set_my_subjects", { p_subjects: subjects });
+        fail(r.error);
+      },
+      // A syllabus that an earlier student already caused to be found and saved (or null)
+      loadSyllabusSaved: async function (board, grade) {
+        var r = await db.from("syllabi").select("data,sources,source_kind").eq("board_key", boardKey(board)).eq("grade", grade).maybeSingle();
+        fail(r.error);
+        return r.data ? { syllabus: r.data.data, sources: r.data.sources || [], kind: r.data.source_kind } : null;
+      },
+      // Asks the Edge Function "ai-syllabus" to find the syllabus online (it saves the result for the next student)
+      findSyllabus: async function (board, grade) {
+        var r;
+        for (var attempt = 0; attempt < 2; attempt++) {
+          r = await db.functions.invoke(APP_CONFIG.aiSyllabusFunctionName || "ai-syllabus", { body: { board: board, grade: grade } });
+          if (!(r.error && /Failed to send a request/i.test(r.error.message || ""))) break;
+          await new Promise(function (done) { setTimeout(done, 1500); });
+        }
+        if (r.error) {
+          if (/Failed to send a request/i.test(r.error.message || "")) throw new Error("Could not reach the server. Check your internet connection and try again.");
+          throw new Error(await functionErrorMessage(r.error));
+        }
+        return { syllabus: r.data.syllabus, sources: r.data.sources || [], kind: r.data.kind };
       },
 
       addMinutes: async function (studentId, day, minutes) {
@@ -304,7 +336,7 @@ var api = (function () {
         d.users.push(u);
         if (role === "student") {
           d.students.push({ id: "s-" + Date.now(), userId: u.id, parentId: null, code: newCode(), name: name, email: email,
-            board: "CBSE", grade: 10, section: "A", subjects: SUBJECTS, about: "", joined: dateKey(new Date()), days: {} });
+            board: "CBSE", grade: 10, section: "A", subjects: SUBJECTS, about: "", joined: dateKey(new Date()), days: {}, profileDone: false });
         }
         save(); setSession(u.id);
         return { needsConfirm: false };
@@ -333,6 +365,22 @@ var api = (function () {
         var s = data().students.filter(function (x) { return x.code === c && !x.parentId; })[0];
         if (!s) throw new Error("Invalid or already-linked code.");
         s.parentId = u.id; save();
+      },
+
+      saveProfile: async function (board, grade) {
+        var u = need();
+        var s = data().students.filter(function (x) { return x.userId === u.id; })[0];
+        if (!s) throw new Error("No student record was found for this account.");
+        s.board = board; s.grade = grade; s.profileDone = true; save();
+      },
+      saveSubjects: async function (subjects) {
+        var u = need();
+        var s = data().students.filter(function (x) { return x.userId === u.id; })[0];
+        if (s) { s.subjects = subjects; save(); }
+      },
+      loadSyllabusSaved: async function () { return null; },
+      findSyllabus: async function () {
+        throw new Error("Finding a syllabus online needs the real database, so it does not work in demo mode. (CBSE Class 10 is built in.)");
       },
 
       addMinutes: async function (studentId, day, minutes) {

@@ -49,4 +49,10 @@ function renderProfile() {
   hint.className = "stat-label";
   hint.textContent = "Your parent needs your Student ID to link your account to theirs.";
   box.appendChild(hint);
+
+  var change = document.createElement("button");
+  change.className = "quiz-btn secondary";
+  change.textContent = "Change board or class";
+  change.onclick = function () { showProfileSetup(true); };
+  box.appendChild(change);
 }

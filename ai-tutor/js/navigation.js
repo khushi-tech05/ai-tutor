@@ -2,7 +2,7 @@
 
 var homeScreen = document.getElementById("home");
 var dashboardScreen = document.getElementById("dashboard");
-var SCREENS = ["home", "authScreen", "linkScreen", "dashboard", "parentApp"];
+var SCREENS = ["home", "authScreen", "profileScreen", "linkScreen", "dashboard", "parentApp"];
 
 function showScreen(id) {
   SCREENS.forEach(function (s) {

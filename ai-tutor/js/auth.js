@@ -92,9 +92,13 @@ async function enterApp(user) {
   if (user.role === "student") {
     student = await api.loadMyStudent();
     if (!student) throw new Error("No student record was found for this account.");
-    initStudentApp();
-    showDashboard();
-    startActivityTracker();
+    if (!student.profileDone) {            // a brand-new student: ask for board and class first (js/profile-setup.js)
+      showProfileSetup(false);
+      return;
+    }
+    syllabusError = "";
+    try { await ensureSyllabus(student.board, student.grade, false); } catch (e) { console.warn(e.message); }
+    openStudentApp();
   } else {
     var children = await api.loadChildren();
     if (children.length === 0) {
@@ -105,6 +109,13 @@ async function enterApp(user) {
     }
     await enterParent(children);
   }
+}
+
+// Opens the student area (used after login and after the profile is set up or changed)
+function openStudentApp() {
+  initStudentApp();
+  showDashboard();
+  if (!activityTimer) startActivityTracker();
 }
 
 // Every student page draws itself from `student`, so this runs after the data has loaded

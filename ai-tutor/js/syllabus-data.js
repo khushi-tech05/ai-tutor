@@ -52,10 +52,24 @@ var syllabusData = {
   }
 };
 
-// Finds the syllabus for a student's board and class (or null if we don't have it yet)
+// "CBSE", "cbse" and " C.B.S.E " all become "cbse", so a board typed in any style finds the same syllabus
+function boardKey(board) {
+  return String(board || "").toLowerCase().replace(/[^a-z0-9]+/g, "");
+}
+
+// Finds the syllabus for a student's board and class (or null if we don't have it yet).
+// It looks in the built-in data above and in syllabi that were found online and saved (see js/profile-setup.js).
 function getSyllabus(board, grade) {
-  if (syllabusData[board] && syllabusData[board][grade]) {
-    return syllabusData[board][grade];
+  var key = boardKey(board);
+  for (var name in syllabusData) {
+    if (boardKey(name) === key && syllabusData[name][grade]) return syllabusData[name][grade];
   }
   return null;
+}
+
+// Remembers a syllabus that came from the server, so getSyllabus() can find it
+function addSyllabus(board, grade, syllabus) {
+  var key = boardKey(board);
+  if (!syllabusData[key]) syllabusData[key] = {};
+  syllabusData[key][grade] = syllabus;
 }
